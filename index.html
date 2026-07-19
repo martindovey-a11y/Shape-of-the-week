@@ -79,12 +79,15 @@
   }
   .day-heading:first-child{margin-top:4px;}
   .day-columns{
-    display:grid;
-    grid-template-columns:repeat(3,1fr);
+    display:flex;
     gap:8px;
     margin-top:14px;
+    align-items:stretch;
   }
-  .day-column{min-width:0;}
+  .day-column{
+    flex:1 1 0;
+    min-width:0;
+  }
   .day-col-heading{
     font-size:11px;
     text-transform:uppercase;
@@ -96,12 +99,47 @@
     margin-bottom:8px;
     border-bottom:1px solid var(--line);
     line-height:1.3;
+    min-height:32px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
   }
   .day-col-empty{
     font-size:11px;
     color:var(--muted);
     text-align:center;
     padding:10px 4px;
+  }
+  .dinner-block{
+    background:#faf3ea;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:7px 8px;
+    margin-bottom:10px;
+  }
+  .dinner-label{
+    font-size:9.5px;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    color:var(--muted);
+    font-weight:700;
+    margin-bottom:3px;
+  }
+  .dinner-input{
+    width:100%;
+    border:none;
+    background:transparent;
+    padding:0;
+    font-size:12px;
+    color:var(--ink);
+    font-family:inherit;
+  }
+  .dinner-input:focus{
+    outline:none;
+  }
+  .dinner-input::placeholder{
+    color:var(--muted);
   }
   .mini-card{
     background:#fff;
@@ -506,20 +544,23 @@
 
 <script>
 const STORAGE_KEY = 'lifts';
+const DINNER_KEY = 'dinnerPlans';
 let lifts = [];
+let dinnerPlans = {}; // { 'YYYY-MM-DD': 'text' }
 let editingId = null;
 let selectedChild = null;
 let activeFilter = 'all';
 let pollTimer = null;
 let hasLoadedOnce = false;
 let savePending = false;
+let dinnerSavePending = false;
 let lastRemoteIds = null; // null = we haven't successfully fetched yet
 
 function uid(){ return 'l' + Date.now() + Math.random().toString(36).slice(2,7); }
 
 function buildTimeOptions(){
   const opts = ['<option value="">--</option>'];
-  for(let mins=0; mins<24*60; mins+=15){
+  for(let mins=6*60; mins<=18*60; mins+=15){
     const h = Math.floor(mins/60);
     const m = mins%60;
     const value = String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
@@ -548,6 +589,8 @@ async function loadLifts(){
     return;
   }
 
+  const dinnerInputFocused = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('dinner-input');
+
   try{
     const res = await window.storage.get(STORAGE_KEY, true);
     const remote = res ? JSON.parse(res.value) : [];
@@ -567,14 +610,28 @@ async function loadLifts(){
     lifts = Object.values(byId);
     lastRemoteIds = remoteIds;
     hasLoadedOnce = true;
-    render();
+
+    // Also refresh dinner plans, unless someone is mid-typing in a dinner
+    // field right now — don't refetch under their cursor.
+    if(!dinnerSavePending && !dinnerInputFocused){
+      try{
+        const dres = await window.storage.get(DINNER_KEY, true);
+        dinnerPlans = dres ? JSON.parse(dres.value) : {};
+      }catch(e){
+        // no dinner plans saved yet — leave as-is
+      }
+    }
+
+    if(!dinnerInputFocused){
+      render();
+    }
     setSyncStatus('Synced just now');
   }catch(e){
     // Key doesn't exist yet (brand new board) or a transient fetch error.
     if(!hasLoadedOnce){
       lifts = [];
       hasLoadedOnce = true;
-      render();
+      if(!dinnerInputFocused) render();
     }
     setSyncStatus('Could not reach shared storage — showing this device\'s copy only', true);
   }
@@ -595,6 +652,24 @@ async function saveLifts(){
     setSyncStatus('Save failed — will keep retrying', true);
   }finally{
     savePending = false;
+  }
+}
+
+async function saveDinnerPlans(){
+  dinnerSavePending = true;
+  if(typeof window.storage === 'undefined'){
+    setSyncStatus('Storage not available in this preview — this note will not reach other phones', true);
+    dinnerSavePending = false;
+    return;
+  }
+  try{
+    await window.storage.set(DINNER_KEY, JSON.stringify(dinnerPlans), true);
+    setSyncStatus('Synced just now');
+  }catch(e){
+    showToast('Could not save dinner plans — try again');
+    setSyncStatus('Save failed — will keep retrying', true);
+  }finally{
+    dinnerSavePending = false;
   }
 }
 
@@ -638,13 +713,6 @@ function render(){
   let filtered = lifts.filter(l => activeFilter === 'all' || l.child === activeFilter);
   const undated = filtered.filter(l => !l.date);
 
-  const anyInWindow = filtered.some(l => days.includes(l.date));
-
-  if(undated.length === 0 && !anyInWindow){
-    list.innerHTML = `<div class="empty-state"><div class="big">No lifts in the next 3 days</div>Tap + to add one.</div>`;
-    return;
-  }
-
   let html = '';
 
   if(undated.length){
@@ -659,8 +727,13 @@ function render(){
       const tb = b.dropTime || b.collTime || '99:99';
       return ta < tb ? -1 : ta > tb ? 1 : 0;
     });
+    const dinnerVal = dinnerPlans[dateStr] || '';
     html += `<div class="day-column">`;
     html += `<div class="day-col-heading">${fmtDateHeadingShort(dateStr)}</div>`;
+    html += `<div class="dinner-block">
+      <div class="dinner-label">🍽 Dinner</div>
+      <input type="text" class="dinner-input" data-date="${dateStr}" placeholder="Plan..." value="${escapeHtml(dinnerVal)}">
+    </div>`;
     if(dayLifts.length === 0){
       html += `<div class="day-col-empty">Nothing scheduled</div>`;
     }else{
@@ -854,6 +927,26 @@ document.getElementById('saveBtn').addEventListener('click', async ()=>{
   closeSheet();
   await saveLifts();
   showToast('Saved');
+});
+
+document.getElementById('list').addEventListener('input', e=>{
+  const el = e.target;
+  if(el.classList && el.classList.contains('dinner-input')){
+    dinnerPlans[el.dataset.date] = el.value;
+  }
+});
+
+document.getElementById('list').addEventListener('focusout', e=>{
+  const el = e.target;
+  if(el.classList && el.classList.contains('dinner-input')){
+    const val = el.value.trim();
+    if(val){
+      dinnerPlans[el.dataset.date] = val;
+    }else{
+      delete dinnerPlans[el.dataset.date];
+    }
+    saveDinnerPlans();
+  }
 });
 
 document.getElementById('tabs').addEventListener('click', e=>{
