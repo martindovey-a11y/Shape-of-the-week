@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Lift Schedule</title>
+<style>
+  :root{
+    --ink:#1c2b2d;
+    --paper:#f6f3ec;
+    --line:#d8d2c2;
+    --georgia:#8a5a44;
+    --ella:#3f6e5e;
+    --aiden:#3a5a8c;
+    --accent:#c65d3b;
+    --muted:#7a7469;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding-bottom:100px;
+  }
+  header{
+    padding:22px 18px 16px;
+    border-bottom:1px solid var(--line);
+    background:var(--paper);
+    position:sticky;
+    top:0;
+    z-index:5;
+  }
+  h1{
+    font-size:22px;
+    margin:0 0 2px;
+    letter-spacing:-0.01em;
+    font-weight:700;
+  }
+  .sub{
+    font-size:13px;
+    color:var(--muted);
+    margin:0;
+  }
+  .tabs{
+    display:flex;
+    gap:6px;
+    margin-top:14px;
+    overflow-x:auto;
+  }
+  .tab{
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--ink);
+    padding:6px 13px;
+    border-radius:20px;
+    font-size:13px;
+    font-weight:600;
+    white-space:nowrap;
+    cursor:pointer;
+  }
+  .tab.active{
+    background:var(--ink);
+    color:var(--paper);
+    border-color:var(--ink);
+  }
+  main{
+    padding:16px 10px;
+    max-width:600px;
+    margin:0 auto;
+  }
+  .day-heading{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--muted);
+    margin:22px 0 8px;
+    font-weight:700;
+  }
+  .day-heading:first-child{margin-top:4px;}
+  .day-columns{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+    margin-top:14px;
+  }
+  .day-column{min-width:0;}
+  .day-col-heading{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    color:var(--muted);
+    font-weight:700;
+    text-align:center;
+    padding-bottom:7px;
+    margin-bottom:8px;
+    border-bottom:1px solid var(--line);
+    line-height:1.3;
+  }
+  .day-col-empty{
+    font-size:11px;
+    color:var(--muted);
+    text-align:center;
+    padding:10px 4px;
+  }
+  .mini-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-left:4px solid var(--ink);
+    border-radius:8px;
+    padding:8px 9px;
+    margin-bottom:8px;
+  }
+  .mini-card.georgia{border-left-color:var(--georgia);}
+  .mini-card.ella{border-left-color:var(--ella);}
+  .mini-card.aiden{border-left-color:var(--aiden);}
+  .mini-child-tag{
+    display:inline-block;
+    font-size:8.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    padding:1px 6px;
+    border-radius:20px;
+    color:#fff;
+    margin-bottom:4px;
+  }
+  .mini-child-tag.georgia{background:var(--georgia);}
+  .mini-child-tag.ella{background:var(--ella);}
+  .mini-child-tag.aiden{background:var(--aiden);}
+  .mini-event{
+    font-size:12.5px;
+    font-weight:700;
+    line-height:1.25;
+    margin-bottom:2px;
+    word-break:break-word;
+  }
+  .mini-venue{
+    font-size:10.5px;
+    color:var(--muted);
+    margin-bottom:6px;
+    word-break:break-word;
+  }
+  .mini-leg{
+    font-size:11px;
+    margin-bottom:3px;
+    line-height:1.3;
+  }
+  .mini-leg .lbl{
+    color:var(--muted);
+    text-transform:uppercase;
+    font-size:8.5px;
+    font-weight:700;
+    letter-spacing:0.02em;
+    display:block;
+  }
+  .mini-empty{color:var(--accent);font-weight:600;}
+  .mini-notes{
+    font-size:10.5px;
+    color:var(--muted);
+    font-style:italic;
+    margin-top:5px;
+  }
+  .mini-actions{
+    display:flex;
+    gap:8px;
+    margin-top:6px;
+    padding-top:5px;
+    border-top:1px solid var(--line);
+  }
+  .mini-actions button{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:10.5px;
+    font-weight:600;
+    padding:0;
+    cursor:pointer;
+  }
+  .mini-actions button.delete{color:var(--accent);}
+  .card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-left:5px solid var(--ink);
+    border-radius:10px;
+    padding:14px 14px 12px;
+    margin-bottom:10px;
+    position:relative;
+  }
+  .card.georgia{border-left-color:var(--georgia);}
+  .card.ella{border-left-color:var(--ella);}
+  .card.aiden{border-left-color:var(--aiden);}
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:10px;
+  }
+  .child-tag{
+    display:inline-block;
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    padding:2px 8px;
+    border-radius:20px;
+    color:#fff;
+    margin-bottom:6px;
+  }
+  .child-tag.georgia{background:var(--georgia);}
+  .child-tag.ella{background:var(--ella);}
+  .child-tag.aiden{background:var(--aiden);}
+  .event-name{
+    font-size:16px;
+    font-weight:700;
+    margin:0 0 2px;
+  }
+  .venue{
+    font-size:13px;
+    color:var(--muted);
+    margin:0;
+  }
+  .legrow{
+    display:flex;
+    gap:10px;
+    margin-top:10px;
+  }
+  .leg{
+    flex:1;
+    background:#faf8f3;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:8px 10px;
+  }
+  .leg-label{
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--muted);
+    font-weight:700;
+    margin-bottom:2px;
+  }
+  .leg-time{
+    font-size:14px;
+    font-weight:700;
+  }
+  .leg-person{
+    font-size:13px;
+    margin-top:1px;
+  }
+  .leg-empty{
+    font-size:13px;
+    color:var(--accent);
+    font-weight:600;
+  }
+  .notes{
+    font-size:13px;
+    color:var(--muted);
+    margin-top:8px;
+    font-style:italic;
+  }
+  .card-actions{
+    display:flex;
+    gap:14px;
+    margin-top:10px;
+    padding-top:8px;
+    border-top:1px solid var(--line);
+  }
+  .card-actions button{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:12px;
+    font-weight:600;
+    padding:0;
+    cursor:pointer;
+  }
+  .card-actions button.delete{color:var(--accent);}
+  .empty-state{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--muted);
+  }
+  .empty-state .big{
+    font-size:15px;
+    font-weight:700;
+    color:var(--ink);
+    margin-bottom:4px;
+  }
+  .fab{
+    position:fixed;
+    bottom:22px;
+    right:22px;
+    width:58px;
+    height:58px;
+    border-radius:50%;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    font-size:28px;
+    box-shadow:0 4px 14px rgba(0,0,0,0.25);
+    cursor:pointer;
+    z-index:10;
+  }
+  .sheet-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(20,20,15,0.4);
+    z-index:20;
+  }
+  .sheet-overlay.open{display:block;}
+  .sheet{
+    position:fixed;
+    left:0;right:0;bottom:0;
+    background:var(--paper);
+    border-radius:18px 18px 0 0;
+    padding:18px 18px calc(env(safe-area-inset-bottom) + 22px);
+    max-height:88vh;
+    overflow-y:auto;
+    transform:translateY(100%);
+    transition:transform 0.25s ease;
+    z-index:21;
+  }
+  .sheet.open{transform:translateY(0);}
+  .sheet h2{
+    font-size:18px;
+    margin:0 0 14px;
+  }
+  label{
+    display:block;
+    font-size:12px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:var(--muted);
+    margin:14px 0 5px;
+  }
+  label:first-of-type{margin-top:0;}
+  input, select, textarea{
+    width:100%;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:16px;
+    background:#fff;
+    color:var(--ink);
+    font-family:inherit;
+  }
+  .child-picker{
+    display:flex;
+    gap:8px;
+  }
+  .child-picker button{
+    flex:1;
+    padding:10px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:#fff;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .child-picker button.sel-georgia{border-color:var(--georgia);background:var(--georgia);color:#fff;}
+  .child-picker button.sel-ella{border-color:var(--ella);background:var(--ella);color:#fff;}
+  .child-picker button.sel-aiden{border-color:var(--aiden);background:var(--aiden);color:#fff;}
+  .leg-fields{
+    display:flex;
+    gap:10px;
+  }
+  .leg-fields > div{flex:1;}
+  .sheet-actions{
+    display:flex;
+    gap:10px;
+    margin-top:20px;
+  }
+  .btn{
+    flex:1;
+    padding:13px;
+    border-radius:9px;
+    border:none;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .btn-primary{background:var(--ink);color:var(--paper);}
+  .btn-secondary{background:#fff;border:1px solid var(--line);color:var(--ink);}
+  .toast{
+    position:fixed;
+    bottom:90px;
+    left:50%;
+    transform:translateX(-50%);
+    background:var(--ink);
+    color:var(--paper);
+    padding:9px 18px;
+    border-radius:20px;
+    font-size:13px;
+    font-weight:600;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.2s;
+    z-index:30;
+  }
+  .toast.show{opacity:1;}
+  .sync-note{
+    font-size:11px;
+    color:var(--muted);
+    text-align:center;
+    margin-top:18px;
+  }
+  .sync-status{
+    font-size:11px;
+    color:var(--muted);
+    margin:8px 0 0;
+  }
+  .sync-status.error{
+    color:var(--accent);
+    font-weight:600;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Lift Schedule</h1>
+  <p class="sub">Georgia · Ella · Aiden</p>
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-child="all">All</div>
+    <div class="tab" data-child="Georgia">Georgia</div>
+    <div class="tab" data-child="Ella">Ella</div>
+    <div class="tab" data-child="Aiden">Aiden</div>
+  </div>
+  <p class="sync-status" id="syncStatus">Checking sync…</p>
+</header>
+
+<main id="main">
+  <div id="list"></div>
+</main>
+
+<button class="fab" id="addBtn">+</button>
+
+<div class="sheet-overlay" id="overlay"></div>
+<div class="sheet" id="sheet">
+  <h2 id="sheetTitle">New lift</h2>
+
+  <label>Child</label>
+  <div class="child-picker" id="childPicker">
+    <button type="button" data-child="Georgia">Georgia</button>
+    <button type="button" data-child="Ella">Ella</button>
+    <button type="button" data-child="Aiden">Aiden</button>
+  </div>
+
+  <label for="eventInput">Event</label>
+  <input id="eventInput" type="text" placeholder="e.g. Swimming squad training">
+
+  <label for="venueInput">Venue</label>
+  <input id="venueInput" type="text" placeholder="e.g. Westville Country Club">
+
+  <label for="dateInput">Date</label>
+  <input id="dateInput" type="date">
+
+  <label>Drop-off</label>
+  <div class="leg-fields">
+    <div>
+      <select id="dropTime"></select>
+    </div>
+    <div>
+      <select id="dropPerson">
+        <option value="">Unassigned</option>
+        <option value="Mom">Mom</option>
+        <option value="Dad">Dad</option>
+        <option value="Andrea">Andrea</option>
+        <option value="Kirsty">Kirsty</option>
+        <option value="Papa">Papa</option>
+      </select>
+    </div>
+  </div>
+
+  <label>Collection</label>
+  <div class="leg-fields">
+    <div>
+      <select id="collTime"></select>
+    </div>
+    <div>
+      <select id="collPerson">
+        <option value="">Unassigned</option>
+        <option value="Mom">Mom</option>
+        <option value="Dad">Dad</option>
+        <option value="Andrea">Andrea</option>
+        <option value="Kirsty">Kirsty</option>
+        <option value="Papa">Papa</option>
+      </select>
+    </div>
+  </div>
+
+  <label for="notesInput">Notes (optional)</label>
+  <textarea id="notesInput" rows="2" placeholder="e.g. bring boots, kit bag in car"></textarea>
+
+  <div class="sheet-actions">
+    <button class="btn btn-secondary" id="cancelBtn">Cancel</button>
+    <button class="btn btn-primary" id="saveBtn">Save lift</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'lifts';
+let lifts = [];
+let editingId = null;
+let selectedChild = null;
+let activeFilter = 'all';
+let pollTimer = null;
+let hasLoadedOnce = false;
+let savePending = false;
+let lastRemoteIds = null; // null = we haven't successfully fetched yet
+
+function uid(){ return 'l' + Date.now() + Math.random().toString(36).slice(2,7); }
+
+function buildTimeOptions(){
+  const opts = ['<option value="">--</option>'];
+  for(let mins=0; mins<24*60; mins+=15){
+    const h = Math.floor(mins/60);
+    const m = mins%60;
+    const value = String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+    opts.push(`<option value="${value}">${fmtTime(value)}</option>`);
+  }
+  const html = opts.join('');
+  document.getElementById('dropTime').innerHTML = html;
+  document.getElementById('collTime').innerHTML = html;
+}
+
+function setSyncStatus(msg, isError){
+  const el = document.getElementById('syncStatus');
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.toggle('error', !!isError);
+}
+
+async function loadLifts(){
+  // Skip a refresh if a save is currently in flight, so we never fetch a
+  // stale/empty snapshot and clobber an entry the user just added.
+  if(savePending) return;
+
+  if(typeof window.storage === 'undefined'){
+    setSyncStatus('Storage not available in this preview — publish/open the app to sync across phones', true);
+    hasLoadedOnce = true;
+    return;
+  }
+
+  try{
+    const res = await window.storage.get(STORAGE_KEY, true);
+    const remote = res ? JSON.parse(res.value) : [];
+    const remoteIds = new Set(remote.map(l => l.id));
+
+    // Merge: remote entries always update/add locally. A local-only entry
+    // is kept UNLESS we've previously confirmed (via a prior successful
+    // fetch) that its id used to be on the server and has since been
+    // removed there — that's a real deletion from another phone.
+    const byId = {};
+    lifts.forEach(l => {
+      if(lastRemoteIds === null || remoteIds.has(l.id) || !lastRemoteIds.has(l.id)){
+        byId[l.id] = l;
+      }
+    });
+    remote.forEach(l => byId[l.id] = l);
+    lifts = Object.values(byId);
+    lastRemoteIds = remoteIds;
+    hasLoadedOnce = true;
+    render();
+    setSyncStatus('Synced just now');
+  }catch(e){
+    // Key doesn't exist yet (brand new board) or a transient fetch error.
+    if(!hasLoadedOnce){
+      lifts = [];
+      hasLoadedOnce = true;
+      render();
+    }
+    setSyncStatus('Could not reach shared storage — showing this device\'s copy only', true);
+  }
+}
+
+async function saveLifts(){
+  savePending = true;
+  if(typeof window.storage === 'undefined'){
+    setSyncStatus('Storage not available in this preview — this entry will not reach other phones', true);
+    savePending = false;
+    return;
+  }
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(lifts), true);
+    setSyncStatus('Synced just now');
+  }catch(e){
+    showToast('Could not sync — check connection and try again');
+    setSyncStatus('Save failed — will keep retrying', true);
+  }finally{
+    savePending = false;
+  }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+function fmtDateHeading(dateStr){
+  if(!dateStr) return 'No date set';
+  const d = new Date(dateStr + 'T00:00:00');
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tmrw = new Date(today); tmrw.setDate(today.getDate()+1);
+  const opts = {weekday:'long', month:'long', day:'numeric'};
+  if(d.getTime() === today.getTime()) return 'Today · ' + d.toLocaleDateString('en-ZA', opts);
+  if(d.getTime() === tmrw.getTime()) return 'Tomorrow · ' + d.toLocaleDateString('en-ZA', opts);
+  return d.toLocaleDateString('en-ZA', opts);
+}
+
+function fmtTime(t){
+  if(!t) return null;
+  const [h,m] = t.split(':');
+  const hour = parseInt(h,10);
+  const ampm = hour >= 12 ? 'pm' : 'am';
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h12}:${m}${ampm}`;
+}
+
+function render(){
+  const list = document.getElementById('list');
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const days = [0,1,2].map(offset=>{
+    const d = new Date(today); d.setDate(today.getDate()+offset);
+    const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  });
+
+  let filtered = lifts.filter(l => activeFilter === 'all' || l.child === activeFilter);
+  const undated = filtered.filter(l => !l.date);
+
+  const anyInWindow = filtered.some(l => days.includes(l.date));
+
+  if(undated.length === 0 && !anyInWindow){
+    list.innerHTML = `<div class="empty-state"><div class="big">No lifts in the next 3 days</div>Tap + to add one.</div>`;
+    return;
+  }
+
+  let html = '';
+
+  if(undated.length){
+    html += `<div class="day-heading">No date set</div>`;
+    undated.forEach(l => { html += cardHtml(l); });
+  }
+
+  html += `<div class="day-columns">`;
+  days.forEach(dateStr=>{
+    const dayLifts = filtered.filter(l => l.date === dateStr).sort((a,b)=>{
+      const ta = a.dropTime || a.collTime || '99:99';
+      const tb = b.dropTime || b.collTime || '99:99';
+      return ta < tb ? -1 : ta > tb ? 1 : 0;
+    });
+    html += `<div class="day-column">`;
+    html += `<div class="day-col-heading">${fmtDateHeadingShort(dateStr)}</div>`;
+    if(dayLifts.length === 0){
+      html += `<div class="day-col-empty">Nothing scheduled</div>`;
+    }else{
+      dayLifts.forEach(l => { html += miniCardHtml(l); });
+    }
+    html += `</div>`;
+  });
+  html += `</div>`;
+
+  list.innerHTML = html;
+}
+
+function fmtDateHeadingShort(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tmrw = new Date(today); tmrw.setDate(today.getDate()+1);
+  const opts = {weekday:'short', month:'short', day:'numeric'};
+  const label = d.toLocaleDateString('en-ZA', opts);
+  if(d.getTime() === today.getTime()) return `Today<br>${label}`;
+  if(d.getTime() === tmrw.getTime()) return `Tomorrow<br>${label}`;
+  return label;
+}
+
+function miniCardHtml(l){
+  const cls = (l.child||'').toLowerCase();
+  const dropTime = fmtTime(l.dropTime);
+  const collTime = fmtTime(l.collTime);
+  return `
+    <div class="mini-card ${cls}">
+      <span class="mini-child-tag ${cls}">${l.child}</span>
+      <div class="mini-event">${escapeHtml(l.event || 'Untitled event')}</div>
+      ${l.venue ? `<div class="mini-venue">${escapeHtml(l.venue)}</div>` : ''}
+      <div class="mini-leg">
+        <span class="lbl">Drop-off</span>
+        ${dropTime ? dropTime + (l.dropPerson ? ' · ' : '') : ''}${l.dropPerson ? escapeHtml(l.dropPerson) : (dropTime ? '' : '<span class="mini-empty">Unassigned</span>')}
+      </div>
+      <div class="mini-leg">
+        <span class="lbl">Collection</span>
+        ${collTime ? collTime + (l.collPerson ? ' · ' : '') : ''}${l.collPerson ? escapeHtml(l.collPerson) : (collTime ? '' : '<span class="mini-empty">Unassigned</span>')}
+      </div>
+      ${l.notes ? `<div class="mini-notes">${escapeHtml(l.notes)}</div>` : ''}
+      <div class="mini-actions">
+        <button onclick="openEdit('${l.id}')">Edit</button>
+        <button class="delete" onclick="deleteLift('${l.id}')">Delete</button>
+      </div>
+    </div>
+  `;
+}
+
+function cardHtml(l){
+  const cls = (l.child||'').toLowerCase();
+  const dropTime = fmtTime(l.dropTime);
+  const collTime = fmtTime(l.collTime);
+  return `
+      <div class="card ${cls}">
+        <div class="card-top">
+          <div>
+            <span class="child-tag ${cls}">${l.child}</span>
+            <div class="event-name">${escapeHtml(l.event || 'Untitled event')}</div>
+            ${l.venue ? `<p class="venue">${escapeHtml(l.venue)}</p>` : ''}
+          </div>
+        </div>
+        <div class="legrow">
+          <div class="leg">
+            <div class="leg-label">Drop-off</div>
+            ${dropTime ? `<div class="leg-time">${dropTime}</div>` : ''}
+            ${l.dropPerson ? `<div class="leg-person">${escapeHtml(l.dropPerson)}</div>` : `<div class="leg-empty">Unassigned</div>`}
+          </div>
+          <div class="leg">
+            <div class="leg-label">Collection</div>
+            ${collTime ? `<div class="leg-time">${collTime}</div>` : ''}
+            ${l.collPerson ? `<div class="leg-person">${escapeHtml(l.collPerson)}</div>` : `<div class="leg-empty">Unassigned</div>`}
+          </div>
+        </div>
+        ${l.notes ? `<div class="notes">${escapeHtml(l.notes)}</div>` : ''}
+        <div class="card-actions">
+          <button onclick="openEdit('${l.id}')">Edit</button>
+          <button class="delete" onclick="deleteLift('${l.id}')">Delete</button>
+        </div>
+      </div>
+    `;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function openSheet(){
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('sheet').classList.add('open');
+}
+function closeSheet(){
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('sheet').classList.remove('open');
+}
+
+function resetForm(){
+  editingId = null;
+  selectedChild = null;
+  document.getElementById('sheetTitle').textContent = 'New lift';
+  document.getElementById('eventInput').value = '';
+  document.getElementById('venueInput').value = '';
+  document.getElementById('dateInput').value = '';
+  document.getElementById('dropTime').value = '';
+  document.getElementById('dropPerson').value = '';
+  document.getElementById('collTime').value = '';
+  document.getElementById('collPerson').value = '';
+  document.getElementById('notesInput').value = '';
+  updateChildPicker();
+}
+
+function updateChildPicker(){
+  document.querySelectorAll('#childPicker button').forEach(btn=>{
+    btn.classList.remove('sel-georgia','sel-ella','sel-aiden');
+    if(btn.dataset.child === selectedChild){
+      btn.classList.add('sel-' + selectedChild.toLowerCase());
+    }
+  });
+}
+
+window.openEdit = function(id){
+  const l = lifts.find(x=>x.id===id);
+  if(!l) return;
+  editingId = id;
+  selectedChild = l.child;
+  document.getElementById('sheetTitle').textContent = 'Edit lift';
+  document.getElementById('eventInput').value = l.event || '';
+  document.getElementById('venueInput').value = l.venue || '';
+  document.getElementById('dateInput').value = l.date || '';
+  document.getElementById('dropTime').value = l.dropTime || '';
+  document.getElementById('dropPerson').value = l.dropPerson || '';
+  document.getElementById('collTime').value = l.collTime || '';
+  document.getElementById('collPerson').value = l.collPerson || '';
+  document.getElementById('notesInput').value = l.notes || '';
+  updateChildPicker();
+  openSheet();
+};
+
+window.deleteLift = async function(id){
+  if(!confirm('Delete this lift?')) return;
+  lifts = lifts.filter(x=>x.id!==id);
+  render();
+  await saveLifts();
+  showToast('Lift deleted');
+};
+
+document.getElementById('childPicker').addEventListener('click', e=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  selectedChild = btn.dataset.child;
+  updateChildPicker();
+});
+
+document.getElementById('addBtn').addEventListener('click', ()=>{
+  resetForm();
+  openSheet();
+});
+document.getElementById('cancelBtn').addEventListener('click', closeSheet);
+document.getElementById('overlay').addEventListener('click', closeSheet);
+
+document.getElementById('saveBtn').addEventListener('click', async ()=>{
+  if(!selectedChild){
+    showToast('Pick a child first');
+    return;
+  }
+  const event = document.getElementById('eventInput').value.trim();
+  if(!event){
+    showToast('Add an event name');
+    return;
+  }
+  const data = {
+    id: editingId || uid(),
+    child: selectedChild,
+    event,
+    venue: document.getElementById('venueInput').value.trim(),
+    date: document.getElementById('dateInput').value,
+    dropTime: document.getElementById('dropTime').value,
+    dropPerson: document.getElementById('dropPerson').value.trim(),
+    collTime: document.getElementById('collTime').value,
+    collPerson: document.getElementById('collPerson').value.trim(),
+    notes: document.getElementById('notesInput').value.trim()
+  };
+  if(editingId){
+    lifts = lifts.map(l=> l.id===editingId ? data : l);
+  }else{
+    lifts.push(data);
+  }
+  render();
+  closeSheet();
+  await saveLifts();
+  showToast('Saved');
+});
+
+document.getElementById('tabs').addEventListener('click', e=>{
+  const tab = e.target.closest('.tab');
+  if(!tab) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  activeFilter = tab.dataset.child;
+  render();
+});
+
+// Poll for changes from other phones every 8 seconds
+buildTimeOptions();
+loadLifts();
+pollTimer = setInterval(loadLifts, 8000);
+</script>
+
+</body>
+</html>
